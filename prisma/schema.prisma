@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("host")
+  quizzes      Quiz[]
+  createdAt    DateTime @default(now())
+}
+
+model Quiz {
+  id        Int       @id @default(autoincrement())
+  title     String
+  category  String?
+  createdBy Int
+  creator   User      @relation(fields: [createdBy], references: [id])
+  questions Question[]
+  createdAt DateTime  @default(now())
+}
+
+model Question {
+  id           Int     @id @default(autoincrement())
+  quiz         Quiz    @relation(fields: [quizId], references: [id])
+  quizId       Int
+  text         String
+  options      Json
+  correctIndex Int
+  timeLimit    Int     @default(15)
+}
+
+model GameSession {
+  id          Int         @id @default(autoincrement())
+  quiz        Quiz        @relation(fields: [quizId], references: [id])
+  quizId      Int
+  hostId      Int
+  host        User        @relation(fields: [hostId], references: [id])
+  code        String      @unique
+  status      String      @default("waiting")
+  startedAt   DateTime?
+  endedAt     DateTime?
+  players     Player[]
+}
+
+model Player {
+  id        Int       @id @default(autoincrement())
+  game      GameSession @relation(fields: [gameId], references: [id])
+  gameId    Int
+  name      String
+  socketId  String?
+  score     Int       @default(0)
+  joinedAt  DateTime  @default(now())
+  answers   Answer[]
+}
+
+model Answer {
+  id            Int      @id @default(autoincrement())
+  player        Player   @relation(fields: [playerId], references: [id])
+  playerId      Int
+  question      Question @relation(fields: [questionId], references: [id])
+  questionId    Int
+  selectedIndex Int
+  isCorrect     Boolean
+  answeredAt    DateTime @default(now())
+}
